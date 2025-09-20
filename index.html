@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tape Light Custom Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+            --success-color: #2ecc71;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary-color), var(--dark-color));
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .calculator {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 900px) {
+            .calculator {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .form-section, .results-section {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--light-color);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+        
+        input[type="text"],
+        input[type="email"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--secondary-color);
+            outline: none;
+        }
+        
+        .checkbox-group, .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        
+        .checkbox-item, .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .dimension-input {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .dimension-input input {
+            flex: 1;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+            text-align: center;
+        }
+        
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-accent {
+            background-color: var(--accent-color);
+        }
+        
+        .btn-accent:hover {
+            background-color: #c0392b;
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+        }
+        
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .run-item {
+            background-color: var(--light-color);
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        
+        .remove-run {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--accent-color);
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        
+        .results-summary {
+            margin-top: 20px;
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .result-total {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid var(--light-color);
+        }
+        
+        .instructions {
+            margin-top: 30px;
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid var(--secondary-color);
+        }
+        
+        .instructions h3 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+        
+        .instructions ol {
+            margin-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 10px;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            color: #7f8c8d;
+        }
+        
+        .error {
+            color: var(--accent-color);
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Tape Light Custom Calculator</h1>
+            <p class="subtitle">Calculate the exact components you need for your lighting project</p>
+        </header>
+        
+        <div class="calculator">
+            <div class="form-section">
+                <h2 class="section-title">Project Information</h2>
+                
+                <div class="form-group">
+                    <label for="customerName">Customer Name</label>
+                    <input type="text" id="customerName" placeholder="Enter your full name">
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" placeholder="Enter your email">
+                </div>
+                
+                <div class="form-group">
+                    <label for="projectName">Project Name</label>
+                    <input type="text" id="projectName" placeholder="e.g., Kitchen Under Cabinet Lighting">
+                </div>
+                
+                <div class="form-group">
+                    <label for="applicationType">Application Type</label>
+                    <select id="applicationType">
+                        <option value="">Select application type</option>
+                        <option value="under-cabinet">Under Cabinet Lighting</option>
+                        <option value="cove">Cove Lighting</option>
+                        <option value="shelf">Shelf Lighting</option>
+                        <option value="stair">Stair Lighting</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="notes">Notes</label>
+                    <textarea id="notes" rows="3" placeholder="Any special requirements or notes..."></textarea>
+                </div>
+                
+                <h2 class="section-title">Power Feed Options</h2>
+                
+                <div class="form-group">
+                    <div class="radio-group">
+                        <div class="radio-item">
+                            <input type="radio" id="cordPlug" name="powerFeed" value="cordPlug" checked>
+                            <label for="cordPlug">8' Cord and Plug</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" id="cordPlugSurge" name="powerFeed" value="cordPlugSurge">
+                            <label for="cordPlugSurge">8' Cord and Plug with Surge Protector</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" id="hardwired" name="powerFeed" value="hardwired">
+                            <label for="hardwired">8' Hardwired</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" id="hardwiredSurge" name="powerFeed" value="hardwiredSurge">
+                            <label for="hardwiredSurge">8' Hardwired with Surge Protector</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <h2 class="section-title">Tape Light Configuration</h2>
+                
+                <div class="form-group">
+                    <label for="colorTemp">Color Temperature</label>
+                    <select id="colorTemp">
+                        <option value="2700K">2700K (Warm White)</option>
+                        <option value="3000K">3000K (Soft White)</option>
+                        <option value="3500K">3500K (Neutral White)</option>
+                        <option value="4000K">4000K (Cool White)</option>
+                    </select>
+                </div>
+                
+                <div id="runs-container">
+                    <div class="run-item" data-run-id="1">
+                        <span class="remove-run" style="display: none;">×</span>
+                        <h3>Run #1</h3>
+                        
+                        <div class="form-group">
+                            <label>Length</label>
+                            <div class="dimension-input">
+                                <input type="number" min="0" placeholder="Feet" class="length-feet" value="0">
+                                <input type="number" min="0" max="11" placeholder="Inches" class="length-inches" value="0">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Connectors & End Caps</label>
+                            <div class="checkbox-group">
+                                <div class="checkbox-item">
+                                    <input type="checkbox" id="connector-left-1" class="connector-left">
+                                    <label for="connector-left-1">90° Left Connector</label>
+                                </div>
+                                <div class="checkbox-item">
+                                    <input type="checkbox" id="connector-right-1" class="connector-right">
+                                    <label for="connector-right-1">90° Right Connector</label>
+                                </div>
+                                <div class="checkbox-item">
+                                    <input type="checkbox" id="connector-flex-1" class="connector-flex">
+                                    <label for="connector-flex-1">Flexible Connector</label>
+                                </div>
+                                <div class="checkbox-item">
+                                    <input type="checkbox" id="endcap-1" class="endcap">
+                                    <label for="endcap-1">End Cap</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <button id="add-run" class="btn">+ Add Another Run</button>
+                
+                <div class="button-group">
+                    <button id="calculate-btn" class="btn btn-accent">Calculate</button>
+                    <button id="reset-btn" class="btn">Reset</button>
+                </div>
+            </div>
+            
+            <div class="results-section">
+                <h2 class="section-title">Calculation Results</h2>
+                
+                <div id="results-placeholder">
+                    <p>Enter your project details and click Calculate to see results here.</p>
+                </div>
+                
+                <div id="results-output" style="display: none;">
+                    <div class="results-summary">
+                        <h3>Project Summary</h3>
+                        <div class="result-item">
+                            <span>Customer Name:</span>
+                            <span id="result-customer-name"></span>
+                        </div>
+                        <div class="result-item">
+                            <span>Project Name:</span>
+                            <span id="result-project-name"></span>
+                        </div>
+                        <div class="result-item">
+                            <span>Application Type:</span>
+                            <span id="result-application-type"></span>
+                        </div>
+                        <div class="result-item">
+                            <span>Color Temperature:</span>
+                            <span id="result-color-temp"></span>
+                        </div>
+                        <div class="result-item">
+                            <span>Power Feed:</span>
+                            <span id="result-power-feed"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="results-summary">
+                        <h3>Tape Light Runs</h3>
+                        <div id="result-runs"></div>
+                    </div>
+                    
+                    <div class="results-summary">
+                        <h3>Total Length</h3>
+                        <div class="result-total">
+                            Total: <span id="result-total-length">0</span> feet
+                        </div>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button id="download-pdf" class="btn btn-success">Download PDF Report</button>
+                    </div>
+                </div>
+                
+                <div class="instructions">
+                    <h3>How to Use This Calculator</h3>
+                    <ol>
+                        <li>Fill in your project information</li>
+                        <li>Select your preferred power feed option</li>
+                        <li>Choose the color temperature for your tape light</li>
+                        <li>Add measurements for each run of tape light</li>
+                        <li>Select any connectors needed for each run</li>
+                        <li>Click Calculate to see your results</li>
+                        <li>Download a PDF report for your records</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>© 2023 Tape Light Custom Calculator | Designed for Professional Lighting Solutions</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize variables
+            let runCount = 1;
+            const runsContainer = document.getElementById('runs-container');
+            const addRunButton = document.getElementById('add-run');
+            const calculateButton = document.getElementById('calculate-btn');
+            const resetButton = document.getElementById('reset-btn');
+            const downloadPdfButton = document.getElementById('download-pdf');
+            const resultsOutput = document.getElementById('results-output');
+            const resultsPlaceholder = document.getElementById('results-placeholder');
+            
+            // Add a new run
+            addRunButton.addEventListener('click', function() {
+                runCount++;
+                const newRun = document.createElement('div');
+                newRun.className = 'run-item';
+                newRun.dataset.runId = runCount;
+                
+                newRun.innerHTML = `
+                    <span class="remove-run">×</span>
+                    <h3>Run #${runCount}</h3>
+                    
+                    <div class="form-group">
+                        <label>Length</label>
+                        <div class="dimension-input">
+                            <input type="number" min="0" placeholder="Feet" class="length-feet" value="0">
+                            <input type="number" min="0" max="11" placeholder="Inches" class="length-inches" value="0">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Connectors & End Caps</label>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="connector-left-${runCount}" class="connector-left">
+                                <label for="connector-left-${runCount}">90° Left Connector</label>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="connector-right-${runCount}" class="connector-right">
+                                <label for="connector-right-${runCount}">90° Right Connector</label>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="connector-flex-${runCount}" class="connector-flex">
+                                <label for="connector-flex-${runCount}">Flexible Connector</label>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="endcap-${runCount}" class="endcap">
+                                <label for="endcap-${runCount}">End Cap</label>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                runsContainer.appendChild(newRun);
+                
+                // Add event listener to the remove button
+                newRun.querySelector('.remove-run').addEventListener('click', function() {
+                    if (runCount > 1) {
+                        runsContainer.removeChild(newRun);
+                        runCount--;
+                    }
+                });
+            });
+            
+            // Calculate the results
+            calculateButton.addEventListener('click', function() {
+                // Validate form inputs
+                if (!validateForm()) {
+                    return;
+                }
+                
+                // Get project information
+                const customerName = document.getElementById('customerName').value;
+                const projectName = document.getElementById('projectName').value;
+                const applicationType = document.getElementById('applicationType').value;
+                const colorTemp = document.getElementById('colorTemp').value;
+                
+                // Get power feed option
+                const powerFeed = document.querySelector('input[name="powerFeed"]:checked').value;
+                const powerFeedLabels = {
+                    'cordPlug': '8\' Cord and Plug',
+                    'cordPlugSurge': '8\' Cord and Plug with Surge Protector',
+                    'hardwired': '8\' Hardwired',
+                    'hardwiredSurge': '8\' Hardwired with Surge Protector'
+                };
+                
+                // Calculate total length
+                let totalInches = 0;
+                let runsHTML = '';
+                
+                document.querySelectorAll('.run-item').forEach((run, index) => {
+                    const feet = parseInt(run.querySelector('.length-feet').value) || 0;
+                    const inches = parseInt(run.querySelector('.length-inches').value) || 0;
+                    const runInches = (feet * 12) + inches;
+                    
+                    // Add connector lengths (each connector adds 1.4 inches)
+                    const leftConnector = run.querySelector('.connector-left').checked;
+                    const rightConnector = run.querySelector('.connector-right').checked;
+                    const flexConnector = run.querySelector('.connector-flex').checked;
+                    const endCap = run.querySelector('.endcap').checked;
+                    
+                    let connectorCount = 0;
+                    if (leftConnector) connectorCount++;
+                    if (rightConnector) connectorCount++;
+                    if (flexConnector) connectorCount++;
+                    if (endCap) connectorCount++;
+                    
+                    const connectorInches = connectorCount * 1.4;
+                    const totalRunInches = runInches + connectorInches;
+                    
+                    totalInches += totalRunInches;
+                    
+                    // Add to runs HTML
+                    runsHTML += `
+                        <div class="result-item">
+                            <span>Run #${index + 1}:</span>
+                            <span>${feet}' ${inches}" + ${connectorCount} connectors = ${Math.round(totalRunInches / 12 * 100) / 100}'</span>
+                        </div>
+                    `;
+                });
+                
+                // Add power feed extension (1.4 inches)
+                totalInches += 1.4;
+                const totalFeet = Math.round(totalInches / 12 * 100) / 100;
+                
+                // Update results display
+                document.getElementById('result-customer-name').textContent = customerName;
+                document.getElementById('result-project-name').textContent = projectName;
+                document.getElementById('result-application-type').textContent = 
+                    document.getElementById('applicationType').options[document.getElementById('applicationType').selectedIndex].text;
+                document.getElementById('result-color-temp').textContent = colorTemp;
+                document.getElementById('result-power-feed').textContent = powerFeedLabels[powerFeed];
+                document.getElementById('result-runs').innerHTML = runsHTML;
+                document.getElementById('result-total-length').textContent = totalFeet;
+                
+                // Show results, hide placeholder
+                resultsOutput.style.display = 'block';
+                resultsPlaceholder.style.display = 'none';
+            });
+            
+            // Reset the form
+            resetButton.addEventListener('click', function() {
+                if (confirm('Are you sure you want to reset the form? All entered data will be lost.')) {
+                    document.getElementById('calculator-form').reset();
+                    
+                    // Reset to just one run
+                    runsContainer.innerHTML = `
+                        <div class="run-item" data-run-id="1">
+                            <span class="remove-run" style="display: none;">×</span>
+                            <h3>Run #1</h3>
+                            
+                            <div class="form-group">
+                                <label>Length</label>
+                                <div class="dimension-input">
+                                    <input type="number" min="0" placeholder="Feet" class="length-feet" value="0">
+                                    <input type="number" min="0" max="11" placeholder="Inches" class="length-inches" value="0">
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Connectors & End Caps</label>
+                                <div class="checkbox-group">
+                                    <div class="checkbox-item">
+                                        <input type="checkbox" id="connector-left-1" class="connector-left">
+                                        <label for="connector-left-1">90° Left Connector</label>
+                                    </div>
+                                    <div class="checkbox-item">
+                                        <input type="checkbox" id="connector-right-1" class="connector-right">
+                                        <label for="connector-right-1">90° Right Connector</label>
+                                    </div>
+                                    <div class="checkbox-item">
+                                        <input type="checkbox" id="connector-flex-1" class="connector-flex">
+                                        <label for="connector-flex-1">Flexible Connector</label>
+                                    </div>
+                                    <div class="checkbox-item">
+                                        <input type="checkbox" id="endcap-1" class="endcap">
+                                        <label for="endcap-1">End Cap</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    runCount = 1;
+                    
+                    // Hide results, show placeholder
+                    resultsOutput.style.display = 'none';
+                    resultsPlaceholder.style.display = 'block';
+                }
+            });
+            
+            // Generate and download PDF
+            downloadPdfButton.addEventListener('click', function() {
+                // For a real implementation, you would use the jsPDF library
+                // to create a PDF that matches your template
+                
+                alert('PDF generation would typically be implemented here with jsPDF. This is a frontend demonstration.');
+                
+                // Example of how you might implement PDF generation:
+                /*
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                doc.setFontSize(22);
+                doc.text('Tape Light Calculation Report', 20, 20);
+                
+                doc.setFontSize(16);
+                doc.text('Project Information', 20, 40);
+                
+                doc.setFontSize(12);
+                doc.text(`Customer Name: ${document.getElementById('result-customer-name').textContent}`, 20, 50);
+                doc.text(`Project Name: ${document.getElementById('result-project-name').textContent}`, 20, 60);
+                doc.text(`Application Type: ${document.getElementById('result-application-type').textContent}`, 20, 70);
+                doc.text(`Color Temperature: ${document.getElementById('result-color-temp').textContent}`, 20, 80);
+                doc.text(`Power Feed: ${document.getElementById('result-power-feed').textContent}`, 20, 90);
+                
+                doc.setFontSize(16);
+                doc.text('Tape Light Runs', 20, 110);
+                
+                let yPosition = 120;
+                document.querySelectorAll('#result-runs .result-item').forEach(item => {
+                    doc.text(item.textContent, 20, yPosition);
+                    yPosition += 10;
+                });
+                
+                doc.setFontSize(16);
+                doc.text('Total Length', 20, yPosition + 10);
+                doc.setFontSize(14);
+                doc.text(`Total: ${document.getElementById('result-total-length').textContent} feet`, 20, yPosition + 20);
+                
+                doc.save('Tape-Light-Calculation-Report.pdf');
+                */
+            });
+            
+            // Form validation function
+            function validateForm() {
+                let isValid = true;
+                const customerName = document.getElementById('customerName').value;
+                const email = document.getElementById('email').value;
+                const projectName = document.getElementById('projectName').value;
+                const applicationType = document.getElementById('applicationType').value;
+                
+                // Clear previous errors
+                document.querySelectorAll('.error').forEach(el => el.remove());
+                
+                // Validate customer name
+                if (!customerName) {
+                    showError('customerName', 'Customer name is required');
+                    isValid = false;
+                }
+                
+                // Validate email
+                if (!email) {
+                    showError('email', 'Email is required');
+                    isValid = false;
+                } else if (!isValidEmail(email)) {
+                    showError('email', 'Please enter a valid email address');
+                    isValid = false;
+                }
+                
+                // Validate project name
+                if (!projectName) {
+                    showError('projectName', 'Project name is required');
+                    isValid = false;
+                }
+                
+                // Validate application type
+                if (!applicationType) {
+                    showError('applicationType', 'Please select an application type');
+                    isValid = false;
+                }
+                
+                // Validate runs
+                document.querySelectorAll('.run-item').forEach((run, index) => {
+                    const feet = parseInt(run.querySelector('.length-feet').value) || 0;
+                    const inches = parseInt(run.querySelector('.length-inches').value) || 0;
+                    
+                    if (feet === 0 && inches === 0) {
+                        showError(run.querySelector('.length-feet'), `Run #${index + 1} must have a length greater than 0`);
+                        isValid = false;
+                    }
+                });
+                
+                return isValid;
+            }
+            
+            // Show error message
+            function showError(inputId, message) {
+                let inputElement;
+                
+                if (typeof inputId === 'string') {
+                    inputElement = document.getElementById(inputId);
+                } else {
+                    inputElement = inputId;
+                }
+                
+                const errorElement = document.createElement('div');
+                errorElement.className = 'error';
+                errorElement.textContent = message;
+                
+                inputElement.parentNode.appendChild(errorElement);
+            }
+            
+            // Email validation
+            function isValidEmail(email) {
+                const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                return re.test(email);
+            }
+        });
+    </script>
+</body>
+</html>
