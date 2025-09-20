@@ -251,6 +251,37 @@
             font-size: 0.9rem;
             margin-top: 5px;
         }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .pdf-preview {
+            margin-top: 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            background-color: #f9f9f9;
+        }
+        
+        .pdf-preview h3 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body>
@@ -265,22 +296,25 @@
                 <h2 class="section-title">Project Information</h2>
                 
                 <div class="form-group">
-                    <label for="customerName">Customer Name</label>
+                    <label for="customerName">Customer Name *</label>
                     <input type="text" id="customerName" placeholder="Enter your full name">
+                    <div class="error" id="customerName-error"></div>
                 </div>
                 
                 <div class="form-group">
-                    <label for="email">Email Address</label>
+                    <label for="email">Email Address *</label>
                     <input type="email" id="email" placeholder="Enter your email">
+                    <div class="error" id="email-error"></div>
                 </div>
                 
                 <div class="form-group">
-                    <label for="projectName">Project Name</label>
+                    <label for="projectName">Project Name *</label>
                     <input type="text" id="projectName" placeholder="e.g., Kitchen Under Cabinet Lighting">
+                    <div class="error" id="projectName-error"></div>
                 </div>
                 
                 <div class="form-group">
-                    <label for="applicationType">Application Type</label>
+                    <label for="applicationType">Application Type *</label>
                     <select id="applicationType">
                         <option value="">Select application type</option>
                         <option value="under-cabinet">Under Cabinet Lighting</option>
@@ -289,6 +323,7 @@
                         <option value="stair">Stair Lighting</option>
                         <option value="other">Other</option>
                     </select>
+                    <div class="error" id="applicationType-error"></div>
                 </div>
                 
                 <div class="form-group">
@@ -322,26 +357,29 @@
                 <h2 class="section-title">Tape Light Configuration</h2>
                 
                 <div class="form-group">
-                    <label for="colorTemp">Color Temperature</label>
+                    <label for="colorTemp">Color Temperature *</label>
                     <select id="colorTemp">
+                        <option value="">Select color temperature</option>
                         <option value="2700K">2700K (Warm White)</option>
                         <option value="3000K">3000K (Soft White)</option>
                         <option value="3500K">3500K (Neutral White)</option>
                         <option value="4000K">4000K (Cool White)</option>
                     </select>
+                    <div class="error" id="colorTemp-error"></div>
                 </div>
                 
                 <div id="runs-container">
                     <div class="run-item" data-run-id="1">
-                        <span class="remove-run" style="display: none;">×</span>
+                        <span class="remove-run hidden">×</span>
                         <h3>Run #1</h3>
                         
                         <div class="form-group">
-                            <label>Length</label>
+                            <label>Length *</label>
                             <div class="dimension-input">
                                 <input type="number" min="0" placeholder="Feet" class="length-feet" value="0">
                                 <input type="number" min="0" max="11" placeholder="Inches" class="length-inches" value="0">
                             </div>
+                            <div class="error run-length-error"></div>
                         </div>
                         
                         <div class="form-group">
@@ -383,12 +421,16 @@
                     <p>Enter your project details and click Calculate to see results here.</p>
                 </div>
                 
-                <div id="results-output" style="display: none;">
+                <div id="results-output" class="hidden">
                     <div class="results-summary">
                         <h3>Project Summary</h3>
                         <div class="result-item">
                             <span>Customer Name:</span>
                             <span id="result-customer-name"></span>
+                        </div>
+                        <div class="result-item">
+                            <span>Email:</span>
+                            <span id="result-email"></span>
                         </div>
                         <div class="result-item">
                             <span>Project Name:</span>
@@ -406,6 +448,10 @@
                             <span>Power Feed:</span>
                             <span id="result-power-feed"></span>
                         </div>
+                        <div class="result-item">
+                            <span>Notes:</span>
+                            <span id="result-notes"></span>
+                        </div>
                     </div>
                     
                     <div class="results-summary">
@@ -421,14 +467,22 @@
                     </div>
                     
                     <div class="button-group">
-                        <button id="download-pdf" class="btn btn-success">Download PDF Report</button>
+                        <button id="download-pdf" class="btn btn-success">
+                            <span id="download-text">Download PDF Report</span>
+                            <span id="download-loading" class="hidden loading"></span>
+                        </button>
+                    </div>
+
+                    <div id="pdf-preview" class="pdf-preview hidden">
+                        <h3>PDF Preview</h3>
+                        <p>Your PDF is ready. Click the download button above to get your report.</p>
                     </div>
                 </div>
                 
                 <div class="instructions">
                     <h3>How to Use This Calculator</h3>
                     <ol>
-                        <li>Fill in your project information</li>
+                        <li>Fill in your project information (required fields are marked with *)</li>
                         <li>Select your preferred power feed option</li>
                         <li>Choose the color temperature for your tape light</li>
                         <li>Add measurements for each run of tape light</li>
@@ -446,6 +500,7 @@
     </div>
 
     <script>
+        // Wait for the DOM to be fully loaded
         document.addEventListener('DOMContentLoaded', function() {
             // Initialize variables
             let runCount = 1;
@@ -456,6 +511,9 @@
             const downloadPdfButton = document.getElementById('download-pdf');
             const resultsOutput = document.getElementById('results-output');
             const resultsPlaceholder = document.getElementById('results-placeholder');
+            const downloadText = document.getElementById('download-text');
+            const downloadLoading = document.getElementById('download-loading');
+            const pdfPreview = document.getElementById('pdf-preview');
             
             // Add a new run
             addRunButton.addEventListener('click', function() {
@@ -469,11 +527,12 @@
                     <h3>Run #${runCount}</h3>
                     
                     <div class="form-group">
-                        <label>Length</label>
+                        <label>Length *</label>
                         <div class="dimension-input">
                             <input type="number" min="0" placeholder="Feet" class="length-feet" value="0">
                             <input type="number" min="0" max="11" placeholder="Inches" class="length-inches" value="0">
                         </div>
+                        <div class="error run-length-error"></div>
                     </div>
                     
                     <div class="form-group">
@@ -506,9 +565,33 @@
                     if (runCount > 1) {
                         runsContainer.removeChild(newRun);
                         runCount--;
+                        
+                        // Update run numbers if needed
+                        updateRunNumbers();
                     }
                 });
             });
+            
+            // Update run numbers after removal
+            function updateRunNumbers() {
+                const runs = document.querySelectorAll('.run-item');
+                runs.forEach((run, index) => {
+                    const runNumber = index + 1;
+                    run.dataset.runId = runNumber;
+                    run.querySelector('h3').textContent = `Run #${runNumber}`;
+                    
+                    // Update checkbox IDs
+                    run.querySelector('.connector-left').id = `connector-left-${runNumber}`;
+                    run.querySelector('.connector-right').id = `connector-right-${runNumber}`;
+                    run.querySelector('.connector-flex').id = `connector-flex-${runNumber}`;
+                    run.querySelector('.endcap').id = `endcap-${runNumber}`;
+                    
+                    run.querySelector('label[for="connector-left-"]').htmlFor = `connector-left-${runNumber}`;
+                    run.querySelector('label[for="connector-right-"]').htmlFor = `connector-right-${runNumber}`;
+                    run.querySelector('label[for="connector-flex-"]').htmlFor = `connector-flex-${runNumber}`;
+                    run.querySelector('label[for="endcap-"]').htmlFor = `endcap-${runNumber}`;
+                });
+            }
             
             // Calculate the results
             calculateButton.addEventListener('click', function() {
@@ -519,9 +602,11 @@
                 
                 // Get project information
                 const customerName = document.getElementById('customerName').value;
+                const email = document.getElementById('email').value;
                 const projectName = document.getElementById('projectName').value;
                 const applicationType = document.getElementById('applicationType').value;
                 const colorTemp = document.getElementById('colorTemp').value;
+                const notes = document.getElementById('notes').value;
                 
                 // Get power feed option
                 const powerFeed = document.querySelector('input[name="powerFeed"]:checked').value;
@@ -562,47 +647,65 @@
                     runsHTML += `
                         <div class="result-item">
                             <span>Run #${index + 1}:</span>
-                            <span>${feet}' ${inches}" + ${connectorCount} connectors = ${Math.round(totalRunInches / 12 * 100) / 100}'</span>
+                            <span>${feet}' ${inches}" + ${connectorCount} connectors = ${(totalRunInches / 12).toFixed(2)}'</span>
                         </div>
                     `;
                 });
                 
                 // Add power feed extension (1.4 inches)
                 totalInches += 1.4;
-                const totalFeet = Math.round(totalInches / 12 * 100) / 100;
+                const totalFeet = (totalInches / 12).toFixed(2);
                 
                 // Update results display
                 document.getElementById('result-customer-name').textContent = customerName;
+                document.getElementById('result-email').textContent = email;
                 document.getElementById('result-project-name').textContent = projectName;
                 document.getElementById('result-application-type').textContent = 
                     document.getElementById('applicationType').options[document.getElementById('applicationType').selectedIndex].text;
                 document.getElementById('result-color-temp').textContent = colorTemp;
                 document.getElementById('result-power-feed').textContent = powerFeedLabels[powerFeed];
+                document.getElementById('result-notes').textContent = notes || 'None';
                 document.getElementById('result-runs').innerHTML = runsHTML;
                 document.getElementById('result-total-length').textContent = totalFeet;
                 
                 // Show results, hide placeholder
-                resultsOutput.style.display = 'block';
-                resultsPlaceholder.style.display = 'none';
+                resultsOutput.classList.remove('hidden');
+                resultsPlaceholder.classList.add('hidden');
+                
+                // Hide PDF preview if it was shown previously
+                pdfPreview.classList.add('hidden');
             });
             
             // Reset the form
             resetButton.addEventListener('click', function() {
                 if (confirm('Are you sure you want to reset the form? All entered data will be lost.')) {
-                    document.getElementById('calculator-form').reset();
+                    // Clear all form fields
+                    document.getElementById('customerName').value = '';
+                    document.getElementById('email').value = '';
+                    document.getElementById('projectName').value = '';
+                    document.getElementById('applicationType').selectedIndex = 0;
+                    document.getElementById('notes').value = '';
+                    document.getElementById('colorTemp').selectedIndex = 0;
+                    
+                    // Reset to default power feed option
+                    document.getElementById('cordPlug').checked = true;
+                    
+                    // Clear all errors
+                    document.querySelectorAll('.error').forEach(el => el.textContent = '');
                     
                     // Reset to just one run
                     runsContainer.innerHTML = `
                         <div class="run-item" data-run-id="1">
-                            <span class="remove-run" style="display: none;">×</span>
+                            <span class="remove-run hidden">×</span>
                             <h3>Run #1</h3>
                             
                             <div class="form-group">
-                                <label>Length</label>
+                                <label>Length *</label>
                                 <div class="dimension-input">
                                     <input type="number" min="0" placeholder="Feet" class="length-feet" value="0">
                                     <input type="number" min="0" max="11" placeholder="Inches" class="length-inches" value="0">
                                 </div>
+                                <div class="error run-length-error"></div>
                             </div>
                             
                             <div class="form-group">
@@ -632,52 +735,131 @@
                     runCount = 1;
                     
                     // Hide results, show placeholder
-                    resultsOutput.style.display = 'none';
-                    resultsPlaceholder.style.display = 'block';
+                    resultsOutput.classList.add('hidden');
+                    resultsPlaceholder.classList.remove('hidden');
+                    
+                    // Hide PDF preview
+                    pdfPreview.classList.add('hidden');
                 }
             });
             
             // Generate and download PDF
             downloadPdfButton.addEventListener('click', function() {
-                // For a real implementation, you would use the jsPDF library
-                // to create a PDF that matches your template
+                // Show loading state
+                downloadText.classList.add('hidden');
+                downloadLoading.classList.remove('hidden');
                 
-                alert('PDF generation would typically be implemented here with jsPDF. This is a frontend demonstration.');
-                
-                // Example of how you might implement PDF generation:
-                /*
-                const { jsPDF } = window.jspdf;
-                const doc = new jsPDF();
-                
-                doc.setFontSize(22);
-                doc.text('Tape Light Calculation Report', 20, 20);
-                
-                doc.setFontSize(16);
-                doc.text('Project Information', 20, 40);
-                
-                doc.setFontSize(12);
-                doc.text(`Customer Name: ${document.getElementById('result-customer-name').textContent}`, 20, 50);
-                doc.text(`Project Name: ${document.getElementById('result-project-name').textContent}`, 20, 60);
-                doc.text(`Application Type: ${document.getElementById('result-application-type').textContent}`, 20, 70);
-                doc.text(`Color Temperature: ${document.getElementById('result-color-temp').textContent}`, 20, 80);
-                doc.text(`Power Feed: ${document.getElementById('result-power-feed').textContent}`, 20, 90);
-                
-                doc.setFontSize(16);
-                doc.text('Tape Light Runs', 20, 110);
-                
-                let yPosition = 120;
-                document.querySelectorAll('#result-runs .result-item').forEach(item => {
-                    doc.text(item.textContent, 20, yPosition);
+                // Use setTimeout to allow the UI to update before generating the PDF
+                setTimeout(function() {
+                    const { jsPDF } = window.jspdf;
+                    
+                    // Create a new PDF document
+                    const doc = new jsPDF();
+                    
+                    // Add logo or title at the top
+                    doc.setFontSize(20);
+                    doc.setTextColor(44, 62, 80);
+                    doc.text('Tape Light Calculation Report', 105, 20, { align: 'center' });
+                    
+                    doc.setDrawColor(44, 62, 80);
+                    doc.line(20, 25, 190, 25);
+                    
+                    // Add project information section
+                    doc.setFontSize(16);
+                    doc.setTextColor(52, 152, 219);
+                    doc.text('Project Information', 20, 35);
+                    
+                    doc.setFontSize(12);
+                    doc.setTextColor(0, 0, 0);
+                    
+                    const projectInfo = [
+                        ['Customer Name:', document.getElementById('result-customer-name').textContent],
+                        ['Email:', document.getElementById('result-email').textContent],
+                        ['Project Name:', document.getElementById('result-project-name').textContent],
+                        ['Application Type:', document.getElementById('result-application-type').textContent],
+                        ['Color Temperature:', document.getElementById('result-color-temp').textContent],
+                        ['Power Feed:', document.getElementById('result-power-feed').textContent],
+                        ['Notes:', document.getElementById('result-notes').textContent]
+                    ];
+                    
+                    let yPosition = 45;
+                    projectInfo.forEach(info => {
+                        doc.setFont(undefined, 'bold');
+                        doc.text(info[0], 20, yPosition);
+                        doc.setFont(undefined, 'normal');
+                        
+                        // Split long text into multiple lines
+                        const splitText = doc.splitTextToSize(info[1], 120);
+                        doc.text(splitText, 60, yPosition);
+                        
+                        yPosition += splitText.length * 7;
+                    });
+                    
+                    // Add tape light runs section
                     yPosition += 10;
-                });
-                
-                doc.setFontSize(16);
-                doc.text('Total Length', 20, yPosition + 10);
-                doc.setFontSize(14);
-                doc.text(`Total: ${document.getElementById('result-total-length').textContent} feet`, 20, yPosition + 20);
-                
-                doc.save('Tape-Light-Calculation-Report.pdf');
-                */
+                    doc.setFontSize(16);
+                    doc.setTextColor(52, 152, 219);
+                    doc.text('Tape Light Runs', 20, yPosition);
+                    
+                    doc.setFontSize(12);
+                    doc.setTextColor(0, 0, 0);
+                    yPosition += 10;
+                    
+                    const runs = document.querySelectorAll('#result-runs .result-item');
+                    runs.forEach((run, index) => {
+                        if (yPosition > 250) {
+                            doc.addPage();
+                            yPosition = 20;
+                        }
+                        
+                        doc.text(run.textContent, 20, yPosition);
+                        yPosition += 7;
+                    });
+                    
+                    // Add total length
+                    yPosition += 5;
+                    doc.setFontSize(14);
+                    doc.setFont(undefined, 'bold');
+                    doc.text(`Total Length: ${document.getElementById('result-total-length').textContent} feet`, 20, yPosition);
+                    
+                    // Add footer with date and instructions
+                    doc.addPage();
+                    doc.setFontSize(16);
+                    doc.setTextColor(52, 152, 219);
+                    doc.text('Instructions for Order Submission', 20, 20);
+                    
+                    doc.setFontSize(12);
+                    doc.setTextColor(0, 0, 0);
+                    
+                    const instructions = [
+                        "1. Review the calculated tape light requirements above",
+                        "2. Contact our sales team with the project details",
+                        "3. Reference the project name in your communication",
+                        "4. Our team will provide a quote based on these specifications",
+                        "5. Once approved, we will process your custom tape light order",
+                        "6. Expect delivery within 7-10 business days after order confirmation"
+                    ];
+                    
+                    let instructionY = 30;
+                    instructions.forEach(instruction => {
+                        doc.text(instruction, 20, instructionY);
+                        instructionY += 10;
+                    });
+                    
+                    // Add date generated
+                    const today = new Date();
+                    const dateStr = today.toLocaleDateString();
+                    doc.text(`Report generated on: ${dateStr}`, 20, 280);
+                    
+                    // Save the PDF
+                    const projectName = document.getElementById('projectName').value || 'tape-light-project';
+                    doc.save(`${projectName}-calculation-report.pdf`);
+                    
+                    // Hide loading state, show success
+                    downloadLoading.classList.add('hidden');
+                    downloadText.classList.remove('hidden');
+                    pdfPreview.classList.remove('hidden');
+                }, 500);
             });
             
             // Form validation function
@@ -687,34 +869,41 @@
                 const email = document.getElementById('email').value;
                 const projectName = document.getElementById('projectName').value;
                 const applicationType = document.getElementById('applicationType').value;
+                const colorTemp = document.getElementById('colorTemp').value;
                 
                 // Clear previous errors
-                document.querySelectorAll('.error').forEach(el => el.remove());
+                document.querySelectorAll('.error').forEach(el => el.textContent = '');
                 
                 // Validate customer name
                 if (!customerName) {
-                    showError('customerName', 'Customer name is required');
+                    document.getElementById('customerName-error').textContent = 'Customer name is required';
                     isValid = false;
                 }
                 
                 // Validate email
                 if (!email) {
-                    showError('email', 'Email is required');
+                    document.getElementById('email-error').textContent = 'Email is required';
                     isValid = false;
                 } else if (!isValidEmail(email)) {
-                    showError('email', 'Please enter a valid email address');
+                    document.getElementById('email-error').textContent = 'Please enter a valid email address';
                     isValid = false;
                 }
                 
                 // Validate project name
                 if (!projectName) {
-                    showError('projectName', 'Project name is required');
+                    document.getElementById('projectName-error').textContent = 'Project name is required';
                     isValid = false;
                 }
                 
                 // Validate application type
                 if (!applicationType) {
-                    showError('applicationType', 'Please select an application type');
+                    document.getElementById('applicationType-error').textContent = 'Please select an application type';
+                    isValid = false;
+                }
+                
+                // Validate color temperature
+                if (!colorTemp) {
+                    document.getElementById('colorTemp-error').textContent = 'Please select a color temperature';
                     isValid = false;
                 }
                 
@@ -724,29 +913,15 @@
                     const inches = parseInt(run.querySelector('.length-inches').value) || 0;
                     
                     if (feet === 0 && inches === 0) {
-                        showError(run.querySelector('.length-feet'), `Run #${index + 1} must have a length greater than 0`);
+                        run.querySelector('.run-length-error').textContent = `Run #${index + 1} must have a length greater than 0`;
+                        isValid = false;
+                    } else if (inches < 0 || inches > 11) {
+                        run.querySelector('.run-length-error').textContent = 'Inches must be between 0 and 11';
                         isValid = false;
                     }
                 });
                 
                 return isValid;
-            }
-            
-            // Show error message
-            function showError(inputId, message) {
-                let inputElement;
-                
-                if (typeof inputId === 'string') {
-                    inputElement = document.getElementById(inputId);
-                } else {
-                    inputElement = inputId;
-                }
-                
-                const errorElement = document.createElement('div');
-                errorElement.className = 'error';
-                errorElement.textContent = message;
-                
-                inputElement.parentNode.appendChild(errorElement);
             }
             
             // Email validation
